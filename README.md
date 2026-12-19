@@ -1,177 +1,185 @@
-# 🎓 Prediksi Keberhasilan Studi Mahasiswa — Jaya Jaya Institut
+# Proyek Akhir: Menyelesaikan Permasalahan Perusahaan Edutech
 
-Proyek akhir Data Science untuk menganalisis pola keberhasilan studi mahasiswa dan mengembangkan solusi berbasis Machine Learning sebagai alat bantu pemantauan akademik. Proyek ini mencakup proses eksplorasi data, pengolahan data, pemodelan klasifikasi, visualisasi melalui Google Looker Studio, serta pengembangan prototype aplikasi menggunakan Streamlit.
+# Prediksi Keberhasilan Studi Mahasiswa — Jaya Jaya Institut
 
-Model menggunakan algoritma **Logistic Regression** untuk mengklasifikasikan status akhir mahasiswa ke dalam tiga kategori, yaitu `Dropout`, `Enrolled`, dan `Graduate`.
+Proyek ini menerapkan proses Data Science untuk menganalisis karakteristik mahasiswa dan mengklasifikasikan status akhir studi menjadi `Dropout`, `Enrolled`, atau `Graduate`. Hasil analisis disajikan melalui dashboard Google Looker Studio dan prototype Machine Learning berbasis Streamlit.
 
-> **Catatan penting:** Dataset yang digunakan merupakan dataset publik dari institusi pendidikan tinggi lain, bukan data internal Jaya Jaya Institut. Oleh karena itu, hasil analisis dan prediksi dalam proyek ini belum dapat dianggap sebagai gambaran kondisi aktual Jaya Jaya Institut.
+> **Batasan penggunaan data:** Dataset yang digunakan adalah dataset publik UCI, bukan data internal Jaya Jaya Institut. Oleh karena itu, angka dan pola pada proyek ini menggambarkan dataset yang dianalisis dan belum dapat dianggap sebagai kondisi aktual Jaya Jaya Institut. Validasi menggunakan data internal diperlukan sebelum hasilnya digunakan dalam pengambilan keputusan institusi.
 
-## 📌 1. Business Understanding
+## Business Understanding
 
-### Latar Belakang
+Jaya Jaya Institut merupakan konteks institusi pendidikan pada studi kasus proyek ini. Salah satu tantangan yang perlu diperhatikan institusi pendidikan adalah keberlanjutan studi mahasiswa. Mahasiswa dapat menyelesaikan pendidikan, masih menjalani pendidikan, atau berhenti sebelum menyelesaikannya.
 
-Keberhasilan studi mahasiswa merupakan salah satu aspek penting dalam penyelenggaraan pendidikan tinggi. Berbagai karakteristik mahasiswa, seperti latar belakang pendidikan, kondisi ekonomi, administrasi pembayaran, dan performa akademik, dapat menunjukkan pola yang berkaitan dengan keberlanjutan studi.
+Informasi mengenai kondisi administratif, latar belakang mahasiswa, dan perkembangan akademik dapat membantu institusi memahami karakteristik yang berkaitan dengan status akhir studi. Analisis data dan model klasifikasi dapat digunakan sebagai alat bantu untuk mengenali pola serta mendukung pemantauan mahasiswa. Hasil prediksi tetap perlu ditinjau oleh pihak institusi dan tidak boleh menjadi satu-satunya dasar keputusan terhadap mahasiswa.
 
-Melalui pemanfaatan data historis dan Machine Learning, proyek ini dikembangkan untuk mengeksplorasi pola status akhir mahasiswa serta menyajikan informasi yang dapat mendukung pemantauan akademik secara lebih terarah.
+### Permasalahan Bisnis
 
-### Permasalahan
+Permasalahan yang menjadi fokus proyek ini adalah:
 
-1. Bagaimana distribusi status akhir mahasiswa dalam dataset?
-2. Karakteristik apa saja yang memperlihatkan hubungan dengan status akhir mahasiswa?
-3. Bagaimana mengembangkan model klasifikasi untuk memperkirakan status akhir mahasiswa berdasarkan informasi yang tersedia hingga semester pertama?
-4. Bagaimana menyajikan hasil analisis dan prediksi agar mudah dipahami melalui dashboard dan aplikasi interaktif?
+1. Bagaimana distribusi status akhir mahasiswa pada dataset yang dianalisis?
+2. Karakteristik administratif, demografis, dan akademik apa yang memperlihatkan keterkaitan dengan status `Dropout`?
+3. Bagaimana menyajikan hasil eksplorasi data agar mudah dipahami melalui dashboard?
+4. Bagaimana membangun prototype Machine Learning yang dapat membantu mengklasifikasikan status akhir mahasiswa berdasarkan informasi yang tersedia?
+5. Bagaimana hasil analisis dapat diterjemahkan menjadi rekomendasi pemantauan dan pendampingan mahasiswa?
 
-### Tujuan
+### Cakupan Proyek
 
-- Melakukan eksplorasi dan analisis terhadap data mahasiswa.
-- Mengidentifikasi pola yang berkaitan dengan status akhir mahasiswa.
-- Mengembangkan model klasifikasi menggunakan Logistic Regression.
-- Mengevaluasi performa model berdasarkan beberapa metrik klasifikasi.
-- Menyediakan dashboard dan prototype prediksi sebagai alat bantu analisis.
+Cakupan pekerjaan dalam proyek ini meliputi:
 
-## 📊 2. Data Understanding
+1. Memahami struktur, karakteristik, dan kualitas dataset mahasiswa.
+2. Melakukan pemeriksaan data, termasuk tipe data, nilai kosong, duplikasi, dan distribusi target.
+3. Melakukan Exploratory Data Analysis (EDA) terhadap status mahasiswa berdasarkan karakteristik administratif, demografis, sosial ekonomi, program studi, dan performa akademik.
+4. Menyiapkan data dan fitur untuk pemodelan. Skenario prediksi menggunakan informasi sampai semester pertama, sehingga fitur akademik semester kedua tidak digunakan sebagai masukan model.
+5. Melatih dan mengevaluasi model klasifikasi tiga kelas: `Dropout`, `Enrolled`, dan `Graduate`.
+6. Membuat dashboard interaktif menggunakan Google Looker Studio.
+7. Membuat prototype prediksi menggunakan Streamlit.
+8. Menyusun kesimpulan dan rekomendasi berdasarkan hasil analisis, dengan memperhatikan keterbatasan dataset dan model.
 
-### Sumber Dataset
+**Teknologi yang digunakan:** Python, Pandas, NumPy, SciPy, Scikit-learn, Joblib, Matplotlib, Seaborn, Plotly, Streamlit, Google Looker Studio, dan Jupyter Notebook/Google Colab.
 
-Dataset yang digunakan adalah **Predict Students' Dropout and Academic Success** dari UCI Machine Learning Repository.
+### Persiapan
 
-Sumber: [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/697/predict+students+dropout+and+academic+success)
+#### Sumber Data
 
-DOI: [10.24432/C5MC89](https://doi.org/10.24432/C5MC89)
+Dataset yang digunakan adalah [Predict Students' Dropout and Academic Success](https://archive.ics.uci.edu/dataset/697/predict+students+dropout+and+academic+success) dari UCI Machine Learning Repository.
 
-Dataset memiliki karakteristik sebagai berikut:
+Ringkasan dataset:
 
-| Keterangan | Jumlah |
-|---|---:|
-| Total observasi | 4.424 |
-| Total kolom | 37 |
-| Fitur | 36 |
-| Target | 1 |
-| Missing values | 0 |
-| Data duplikat | 0 |
+- Jumlah observasi: **4.424 mahasiswa**.
+- Jumlah kolom: **37 kolom**.
+- Target: `Status`.
+- Kategori target: `Dropout`, `Enrolled`, dan `Graduate`.
 
-Dataset mencakup beberapa kelompok informasi:
-
-- Informasi pendaftaran dan program studi.
-- Data demografis mahasiswa.
-- Pendidikan dan pekerjaan orang tua.
-- Kondisi ekonomi dan administrasi pembayaran.
-- Status penerimaan beasiswa.
-- Performa akademik semester pertama dan kedua.
-- Indikator ekonomi makro.
-
-### Distribusi Target
-
-Variabel target yang digunakan adalah `Status`, dengan tiga kategori:
+Distribusi target pada dataset:
 
 | Status | Jumlah | Persentase |
 |---|---:|---:|
 | Graduate | 2.209 | 49,93% |
 | Dropout | 1.421 | 32,12% |
 | Enrolled | 794 | 17,95% |
-| **Total** | **4.424** | **100%** |
+| **Total** | **4.424** | **100,00%** |
 
-## ⚙️ 3. Data Preparation
+Berdasarkan pemeriksaan pada notebook, dataset tidak memiliki nilai kosong dan tidak ditemukan baris duplikat.
 
-Skenario prediksi ditetapkan pada akhir semester pertama. Oleh karena itu, fitur akademik semester kedua tidak digunakan dalam proses pemodelan untuk menghindari penggunaan informasi yang belum tersedia pada waktu prediksi.
+#### Setup Environment
 
-Dari proses tersebut, diperoleh **30 fitur input** yang digunakan untuk membangun model.
+Proses analisis dan pemodelan pada Google Colab menggunakan **Python 3.12.16**.
 
-Tahapan preprocessing meliputi:
+Versi library yang tercatat pada runtime analisis:
 
-1. Memisahkan fitur dan variabel target.
-2. Mengelompokkan fitur numerik, kategorikal, dan biner.
-3. Melakukan standardisasi fitur numerik menggunakan `StandardScaler`.
-4. Melakukan encoding fitur kategorikal menggunakan `OneHotEncoder`.
-5. Menggabungkan preprocessing dan algoritma klasifikasi menggunakan `Pipeline` dan `ColumnTransformer`.
-6. Membagi dataset menjadi data training dan testing dengan rasio 80:20 menggunakan stratifikasi target.
+| Library | Versi |
+|---|---:|
+| NumPy | 2.0.2 |
+| Pandas | 2.2.2 |
+| SciPy | 1.16.3 |
+| Scikit-learn | 1.6.1 |
+| Joblib | 1.5.3 |
+| Matplotlib | 3.10.0 |
+| Seaborn | 0.13.2 |
+| Plotly | 5.24.1 |
 
-Pembagian data menghasilkan:
+Streamlit digunakan untuk menjalankan prototype aplikasi. Dependensi aplikasi dicantumkan dalam `requirements.txt`.
 
-- Data training: 3.539 observasi.
-- Data testing: 885 observasi.
+**Langkah instalasi:**
 
-Data training selanjutnya dibagi menjadi data pelatihan internal dan validasi untuk proses perbandingan serta tuning model.
+1. Pastikan Python 3.12 terpasang.
+2. Clone repository proyek:
 
-## 🔎 4. Exploratory Data Analysis (EDA)
+   ```bash
+   git clone https://github.com/liwauddin928-arch/student-prediction.git
+   cd student-prediction
+   ```
 
-EDA dilakukan untuk memahami karakteristik dataset dan mengidentifikasi pola yang berkaitan dengan status akhir mahasiswa.
+3. Buat virtual environment:
 
-Beberapa aspek yang dianalisis meliputi distribusi status mahasiswa, program studi, karakteristik demografis, kondisi administrasi pembayaran, beasiswa, serta performa akademik semester pertama.
+   ```bash
+   python -m venv .venv
+   ```
 
-### Temuan Utama
+4. Aktifkan virtual environment.
 
-**Kondisi administrasi pembayaran**
+   Windows Git Bash:
 
-Proporsi Dropout pada kelompok mahasiswa yang belum membayar biaya kuliah tepat waktu adalah 86,55%, sedangkan pada kelompok yang membayar tepat waktu sebesar 24,74%.
+   ```bash
+   source .venv/Scripts/activate
+   ```
 
-Pada kelompok yang memiliki tunggakan, proporsi Dropout mencapai 62,03%, dibandingkan 28,28% pada kelompok tanpa tunggakan.
+   Windows Command Prompt:
 
-**Status beasiswa**
+   ```bat
+   .venv\Scripts\activate.bat
+   ```
 
-Proporsi Dropout pada mahasiswa bukan penerima beasiswa sebesar 38,71%, sedangkan pada penerima beasiswa sebesar 12,19%.
+   macOS/Linux:
 
-Sebaliknya, proporsi Graduate pada penerima beasiswa mencapai 75,98%, lebih tinggi dibandingkan kelompok bukan penerima beasiswa sebesar 41,32%.
+   ```bash
+   source .venv/bin/activate
+   ```
 
-**Performa akademik semester pertama**
+5. Instal dependensi:
 
-Median jumlah mata kuliah yang disetujui:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-- Dropout: 2 mata kuliah.
-- Enrolled: 5 mata kuliah.
-- Graduate: 6 mata kuliah.
+6. Jalankan aplikasi:
 
-Median nilai rata-rata semester pertama:
+   ```bash
+   streamlit run app.py
+   ```
 
-- Dropout: 10,93.
-- Enrolled: 12,00.
-- Graduate: 13,00.
+## Business Dashboard
 
-Temuan tersebut menunjukkan adanya perbedaan karakteristik administratif dan akademik di antara kelompok status akhir mahasiswa.
+Dashboard dibuat menggunakan **Google Looker Studio** dengan nama **Student Performance Monitoring Dashboard**. Dashboard digunakan untuk menyajikan ringkasan status akhir mahasiswa dan membantu eksplorasi perbedaan karakteristik mahasiswa berdasarkan beberapa indikator.
 
-Seluruh hasil EDA merupakan deskripsi dan asosiasi dalam dataset, bukan bukti hubungan sebab-akibat.
+**Tautan dashboard:** [Buka Student Performance Monitoring Dashboard](https://datastudio.google.com/reporting/4535c3de-2fa8-4eee-9874-0e41cd48ce7d)
 
-## 🤖 5. Modeling
+Dashboard memuat informasi dan visualisasi berikut:
 
-Algoritma yang dievaluasi dalam proses pemodelan meliputi:
+1. **Distribusi status mahasiswa.** Menampilkan jumlah dan persentase mahasiswa berstatus `Dropout`, `Enrolled`, dan `Graduate`. Dari 4.424 observasi, 49,93% berstatus `Graduate`, 32,12% `Dropout`, dan 17,95% `Enrolled`.
+2. **Status berdasarkan ketepatan pembayaran biaya kuliah.** Membandingkan distribusi status mahasiswa yang membayar tepat waktu dan yang tidak tepat waktu. Pada kelompok yang belum membayar tepat waktu, proporsi `Dropout` sebesar 86,55%; pada kelompok yang membayar tepat waktu sebesar 24,74%.
+3. **Status berdasarkan tunggakan (debtor).** Menunjukkan perbedaan distribusi status antara mahasiswa yang memiliki tunggakan dan yang tidak. Proporsi `Dropout` pada kelompok debtor sebesar 62,03%, sedangkan kelompok non-debtor sebesar 28,28%.
+4. **Status berdasarkan kepemilikan beasiswa.** Menampilkan perbandingan status mahasiswa penerima dan bukan penerima beasiswa. Proporsi `Dropout` pada penerima beasiswa sebesar 12,19%, sedangkan pada bukan penerima beasiswa sebesar 38,71%.
+5. **Status berdasarkan program studi.** Membantu melihat variasi status mahasiswa antarprogram studi.
+6. **Karakteristik pendidikan orang tua dan kelompok usia.** Menyediakan konteks demografis dan latar belakang keluarga untuk eksplorasi lebih lanjut.
 
-- Logistic Regression.
-- Decision Tree.
-- Random Forest.
-- Beberapa variasi model dengan penyesuaian `class_weight`.
+Dashboard digunakan untuk melihat pola dan perbandingan pada dataset. Perbedaan proporsi tersebut merupakan temuan deskriptif/asosiasi dan tidak membuktikan bahwa suatu faktor menyebabkan mahasiswa mengalami dropout.
 
-Perbandingan model dilakukan menggunakan metrik accuracy, macro precision, macro recall, macro F1-score, dan recall per kelas.
+**Lampiran screenshot dashboard:** sertakan file `liwauddin_dicoding-dashboard.png` pada paket submission dan pastikan screenshot tersebut berasal dari dashboard versi terakhir.
 
-Berdasarkan hasil evaluasi dan proses tuning, model final yang digunakan adalah **Logistic Regression** dengan konfigurasi:
+## Menjalankan Sistem Machine Learning
 
-```python
-LogisticRegression(
-    C=0.1,
-    max_iter=2000,
-    random_state=42
-)
-```
+Prototype Machine Learning dibuat menggunakan **Streamlit** dan menggunakan model yang disimpan dalam berkas `model_final.joblib`. Sistem mengklasifikasikan status mahasiswa ke dalam tiga kelas, yaitu `Dropout`, `Enrolled`, dan `Graduate`.
 
-Model final dilatih menggunakan seluruh data training. Pipeline preprocessing dan model kemudian disimpan dalam format Joblib dengan nama:
+### Model dan proses prediksi
 
-`model_final.joblib`
+Algoritma yang digunakan adalah **Logistic Regression**. Data dibagi menjadi data training sebesar 80% dan data testing sebesar 20% dengan stratifikasi berdasarkan target `Status` dan `random_state=42`.
 
-Artefak model tersebut digunakan kembali pada aplikasi Streamlit sehingga proses prediksi menggunakan preprocessing dan urutan fitur yang sama dengan proses pelatihan.
+Parameter model akhir:
 
-## 📈 6. Model Evaluation
+| Parameter | Nilai |
+|---|---|
+| Algoritma | Logistic Regression |
+| `C` | 0.1 |
+| `max_iter` | 2000 |
+| `random_state` | 42 |
+| `test_size` | 0.2 |
+| Stratifikasi | Target `Status` |
 
-Evaluasi model dilakukan pada data testing sebanyak 885 observasi.
+Preprocessing fitur dilakukan menggunakan `ColumnTransformer` dalam pipeline agar transformasi data menjadi bagian dari proses pemodelan.
 
-### Hasil Evaluasi Keseluruhan
+### Hasil evaluasi model
 
-| Evaluation Metric | Score |
+Evaluasi pada data testing sebanyak 885 observasi menghasilkan:
+
+| Metrik | Hasil |
 |---|---:|
 | Accuracy | 74,46% |
 | Macro Precision | 67,49% |
 | Macro Recall | 64,50% |
 | Macro F1-Score | 65,01% |
 
-### Classification Report
+Hasil evaluasi per kelas:
 
 | Kelas | Precision | Recall | F1-Score | Support |
 |---|---:|---:|---:|---:|
@@ -179,219 +187,61 @@ Evaluasi model dilakukan pada data testing sebanyak 885 observasi.
 | Enrolled | 46,32% | 27,67% | 34,65% | 159 |
 | Graduate | 77,35% | 91,18% | 83,70% | 442 |
 
-Model memperoleh recall tertinggi pada kelas Graduate sebesar 91,18%, sedangkan recall terendah terdapat pada kelas Enrolled sebesar 27,67%.
+Model memiliki recall tertinggi pada kelas `Graduate`, yaitu 91,18%. Recall kelas `Dropout` sebesar 74,65%, sedangkan recall kelas `Enrolled` sebesar 27,67%. Dengan demikian, model masih memiliki keterbatasan dalam mengenali kelas `Enrolled`, sehingga hasil prediksi perlu ditinjau secara hati-hati.
 
-Hasil ini menunjukkan bahwa model masih memiliki keterbatasan dalam mengenali mahasiswa yang termasuk kelas Enrolled. Oleh karena itu, hasil prediksi perlu ditafsirkan secara hati-hati.
+### Cara menggunakan prototype
 
-### Keterbatasan Evaluasi
+Prototype menyediakan dua alur penggunaan:
 
-- Data testing pada versi notebook terdahulu pernah dilihat saat proses perbandingan baseline sehingga belum sepenuhnya dapat dianggap sebagai holdout yang benar-benar belum pernah diperiksa.
-- Dataset berasal dari institusi lain sehingga performa model belum tentu sama apabila diterapkan pada data Jaya Jaya Institut.
-- Recall kelas Enrolled masih rendah.
-- Prediksi model tidak membuktikan hubungan sebab-akibat dan tidak boleh menjadi satu-satunya dasar pengambilan keputusan akademik.
+1. **Coba Prediksi Cepat:** pengguna memilih profil contoh yang telah disediakan. Nilai fitur dapat diperiksa dan disesuaikan sebelum prediksi dijalankan.
+2. **Input Data Sendiri:** pengguna mengisi informasi mahasiswa melalui tahapan input yang dikelompokkan agar proses pengisian lebih terarah.
 
-## 📊 7. Dashboard
+Setelah data tersedia, pengguna menjalankan proses prediksi untuk memperoleh hasil klasifikasi status mahasiswa.
 
-Dashboard dikembangkan menggunakan **Google Looker Studio** untuk menyajikan hasil eksplorasi data dan membantu memahami distribusi status akhir mahasiswa.
+**Tautan aplikasi:** [Buka Prototype Prediksi Status Mahasiswa](https://student-prediction-7faes6gcvbzlpy7rt7huk4.streamlit.app/)
 
-Dashboard memiliki beberapa visualisasi utama:
+**Repository kode:** [GitHub — Student-Prediction](https://github.com/liwauddin928-arch/student-prediction)
 
-1. **Student Status Distribution** — distribusi mahasiswa berdasarkan status akhir.
-2. **Dropout Share by Study Program** — perbandingan proporsi Dropout antarprogram studi.
-3. **Student Status by Tuition Fees** — komposisi status berdasarkan ketepatan pembayaran biaya kuliah.
-4. **Student Status by Debtor** — perbandingan status berdasarkan ada atau tidaknya tunggakan.
-5. **Student Status by Scholarship** — perbandingan status mahasiswa penerima dan bukan penerima beasiswa.
-6. **Father's Education Profile** — distribusi tingkat pendidikan ayah mahasiswa.
-7. **Mother's Education Profile** — distribusi tingkat pendidikan ibu mahasiswa.
-8. **Student Status by Age Group** — komposisi status berdasarkan kelompok usia.
+### Menjalankan prototype secara lokal
 
-Dataset pendukung dashboard:
-
-- `data_dashboard.csv`
-- `data_dashboard_dictionary.csv`
-
-Dataset dashboard berisi 4.424 baris dan 58 kolom.
-
-**Tautan Dashboard:** [Buka Dashboard Jaya Jaya Institut](https://datastudio.google.com/reporting/4535c3de-2fa8-4eee-9874-0e41cd48ce7d)
-
-Dashboard digunakan sebagai media eksplorasi dan pemantauan pola pada dataset, bukan sebagai representasi langsung kondisi aktual Jaya Jaya Institut.
-
-## 🖥️ 8. Machine Learning Prototype dan Deployment
-
-Prototype aplikasi dikembangkan menggunakan **Streamlit** dengan memanfaatkan artefak `model_final.joblib`.
-
-Aplikasi menyediakan dua metode penggunaan:
-
-**1. Coba Prediksi Cepat**
-
-Pengguna dapat memilih profil contoh yang tersedia untuk menjalankan prediksi secara langsung. Profil juga dapat diperiksa dan disesuaikan sebelum proses prediksi.
-
-**2. Input Data Sendiri**
-
-Pengguna dapat memasukkan data mahasiswa melalui formulir bertahap yang dikelompokkan berdasarkan karakteristik data. Fitur ini dilengkapi navigasi pengisian dan validasi input agar proses memasukkan data lebih terstruktur.
-
-Hasil prediksi diklasifikasikan menjadi tiga kategori:
-
-- Dropout
-- Enrolled
-- Graduate
-
-### Tautan Aplikasi
-
-**Streamlit Community Cloud:** [Buka Aplikasi Prediksi Mahasiswa](https://student-prediction-7faes6gcvbzlpy7rt7huk4.streamlit.app/)
-
-**GitHub Repository:** [student-prediction](https://github.com/liwauddin928-arch/student-prediction)
-
-### Setup Environment
-
-Versi Python yang digunakan:
-
-| Environment | Versi Python |
-|---|---|
-| Google Colab | 3.12.16 |
-| Windows lokal | 3.12.10 |
-
-Untuk memeriksa versi Python:
-
-```bash
-python --version
-```
-
-Untuk Google Colab atau Jupyter Notebook:
-
-```python
-import platform
-print(platform.python_version())
-```
-
-### Menjalankan Aplikasi Secara Lokal
-
-1. Clone repository:
-
-```bash
-git clone https://github.com/liwauddin928-arch/student-prediction.git
-cd student-prediction
-```
-
-2. Buat virtual environment:
-
-```bash
-python -m venv .venv
-```
-
-3. Aktifkan virtual environment.
-
-Windows Git Bash:
-
-```bash
-source .venv/Scripts/activate
-```
-
-Windows Command Prompt:
-
-```bat
-.venv\Scripts\activate.bat
-```
-
-macOS/Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-4. Instal dependencies:
+Setelah repository diunduh atau di-clone dan virtual environment diaktifkan, jalankan:
 
 ```bash
 pip install -r requirements.txt
-```
-
-5. Jalankan aplikasi:
-
-```bash
 streamlit run app.py
 ```
 
-Pastikan file `model_final.joblib` berada di direktori yang sesuai dengan pemanggilan model pada `app.py`.
+Pastikan berkas `model_final.joblib` tersedia pada lokasi yang dibaca oleh `app.py`. Aplikasi akan berjalan melalui alamat lokal yang ditampilkan oleh Streamlit pada terminal.
 
-## 📝 9. Conclusion
+## Conclusion
 
-Berdasarkan analisis terhadap 4.424 observasi, terdapat 1.421 mahasiswa (32,12%) berstatus Dropout, 794 mahasiswa (17,95%) berstatus Enrolled, dan 2.209 mahasiswa (49,93%) berstatus Graduate.
+Berdasarkan analisis terhadap 4.424 observasi pada dataset publik UCI, terdapat beberapa karakteristik yang memperlihatkan keterkaitan dengan status akhir mahasiswa, khususnya `Dropout`.
 
-Hasil analisis menunjukkan beberapa pola penting:
+**Pertama, ketepatan pembayaran biaya kuliah.** Pada kelompok mahasiswa yang belum membayar biaya kuliah tepat waktu, sebanyak **457 dari 528 mahasiswa (86,55%)** berstatus `Dropout`. Sementara itu, pada kelompok yang membayar tepat waktu, terdapat **964 dari 3.896 mahasiswa (24,74%)** berstatus `Dropout`. Dengan demikian, proporsi dropout pada kelompok yang belum membayar tepat waktu lebih tinggi dibandingkan kelompok yang membayar tepat waktu.
 
-1. Proporsi Dropout pada kelompok yang belum membayar biaya kuliah tepat waktu sebesar 86,55%, dibandingkan 24,74% pada kelompok yang membayar tepat waktu. Selisihnya mencapai 61,81 poin persentase.
-2. Proporsi Dropout pada kelompok yang memiliki tunggakan sebesar 62,03%, sedangkan kelompok tanpa tunggakan sebesar 28,28%. Selisihnya sebesar 33,74 poin persentase.
-3. Proporsi Dropout pada mahasiswa bukan penerima beasiswa sebesar 38,71%, sedangkan pada penerima beasiswa sebesar 12,19%. Selisihnya mencapai 26,51 poin persentase.
-4. Performa akademik semester pertama menunjukkan perbedaan antara kelompok status akhir. Median jumlah mata kuliah yang disetujui adalah 2 pada Dropout, 5 pada Enrolled, dan 6 pada Graduate. Median nilai semester pertama masing-masing adalah 10,93; 12,00; dan 13,00.
+**Kedua, status tunggakan (debtor).** Pada kelompok mahasiswa yang memiliki tunggakan, sebanyak **312 dari 503 mahasiswa (62,03%)** berstatus `Dropout`. Pada kelompok yang tidak memiliki tunggakan, proporsi `Dropout` sebesar **28,28%**. Hasil ini memperlihatkan perbedaan proporsi dropout antara kedua kelompok.
 
-Hasil tersebut menunjukkan adanya asosiasi antara kondisi administratif, status beasiswa, dan performa akademik semester pertama dengan status akhir mahasiswa pada dataset.
+**Ketiga, kepemilikan beasiswa.** Pada kelompok penerima beasiswa, sebanyak **134 dari 1.099 mahasiswa (12,19%)** berstatus `Dropout`, sedangkan **835 mahasiswa (75,98%)** berstatus `Graduate`. Pada kelompok bukan penerima beasiswa, proporsi `Dropout` sebesar **38,71%** (1.287 dari 3.325 mahasiswa), sedangkan proporsi `Graduate` sebesar **41,32%** (1.374 dari 3.325 mahasiswa). Pada dataset ini, penerima beasiswa memiliki proporsi dropout lebih rendah dan proporsi graduate lebih tinggi dibandingkan bukan penerima beasiswa. Temuan ini tidak membuktikan bahwa beasiswa secara langsung menyebabkan mahasiswa menyelesaikan studi.
 
-Model Logistic Regression final memperoleh accuracy sebesar 74,46% dan macro F1-score sebesar 65,01%. Model memiliki performa pengenalan yang lebih baik pada kelas Graduate dan Dropout dibandingkan kelas Enrolled.
+**Keempat, performa akademik semester pertama.** Median jumlah mata kuliah yang disetujui (*approved units*) pada kelompok `Dropout` adalah **2**, sedangkan pada kelompok `Enrolled` adalah **5** dan `Graduate` adalah **6**. Median nilai semester pertama masing-masing kelompok adalah **10,93**, **12**, dan **13**. Median tingkat persetujuan mata kuliah secara individual masing-masing adalah **40%**, **80%**, dan **100%**. Hal ini menunjukkan bahwa kelompok dropout memiliki capaian akademik semester pertama yang lebih rendah dibandingkan kelompok graduate pada indikator tersebut.
 
-Dengan demikian, dashboard dan prototype Machine Learning dapat digunakan sebagai alat bantu eksplorasi dan pemantauan awal. Namun, penerapan lebih lanjut memerlukan validasi menggunakan data internal institusi serta evaluasi model yang lebih mendalam.
+Dari sisi pemodelan, Logistic Regression menghasilkan **accuracy 74,46%** dan **macro F1-score 65,01%** pada data testing. Recall kelas `Dropout` sebesar **74,65%**, sedangkan recall kelas `Enrolled` sebesar **27,67%**. Hasil ini menunjukkan bahwa model dapat membantu klasifikasi awal, tetapi kemampuannya belum merata pada semua kelas.
 
-## 🎯 10. Action Items
+Secara keseluruhan, ketepatan pembayaran, status tunggakan, kepemilikan beasiswa, dan performa akademik semester pertama memperlihatkan perbedaan proporsi status mahasiswa dalam dataset. Hasil ini merupakan hubungan deskriptif/asosiasi, bukan bukti sebab-akibat. Karena dataset berasal dari sumber publik dan bukan data internal Jaya Jaya Institut, pola serta performa model perlu divalidasi kembali menggunakan data institusi sebelum digunakan dalam operasional.
 
-Berdasarkan hasil analisis, beberapa rekomendasi yang dapat dipertimbangkan adalah:
+### Rekomendasi Action Items
 
-1. **Pemantauan akademik sejak semester pertama.** Memantau perkembangan nilai, jumlah mata kuliah yang disetujui, dan approval rate mahasiswa.
-2. **Pendampingan administrasi dan pembiayaan.** Menyediakan informasi pembayaran, konsultasi administrasi, dan akses informasi bantuan pendidikan.
-3. **Evaluasi program studi.** Meninjau perbedaan pola status akhir antarprogram studi dengan mempertimbangkan jumlah observasi dan interval kepercayaan.
-4. **Evaluasi akses beasiswa.** Meninjau penyampaian informasi dan pendampingan penerima beasiswa.
-5. **Pemanfaatan prediksi secara bertanggung jawab.** Menjadikan hasil prediksi sebagai informasi pendukung yang tetap memerlukan peninjauan manusia.
-6. **Validasi menggunakan data internal.** Menguji model menggunakan data Jaya Jaya Institut sebelum mempertimbangkan penerapan operasional.
+Berdasarkan hasil analisis, beberapa tindakan yang dapat dipertimbangkan oleh institusi adalah:
 
-Rekomendasi tersebut merupakan usulan berdasarkan pola pada dataset publik dan perlu disesuaikan dengan kondisi institusi sebenarnya.
-
-## 📁 11. Project Structure
-
-```text
-student-prediction/
-│
-├── config/
-│   └── app_config.json
-│
-├── data/
-│   └── data.csv
-│
-├── notebooks/
-│   └── Notebooks.ipynb
-│
-├── app.py
-├── model_final.joblib
-├── requirements.txt
-├── README.md
-└── .gitignore
-```
-
-Notebook juga menghasilkan file pendukung dashboard berupa `data_dashboard.csv` dan `data_dashboard_dictionary.csv`. Pastikan file tersebut disertakan dalam paket submission sesuai kebutuhan proyek.
-
-## 🛠️ 12. Tech Stack
-
-| Kategori | Teknologi |
-|---|---|
-| Programming Language | Python |
-| Data Processing | Pandas, NumPy |
-| Data Visualization | Matplotlib, Seaborn, Plotly |
-| Machine Learning | Scikit-learn |
-| Model Serialization | Joblib |
-| Dashboard | Google Looker Studio |
-| Web Application | Streamlit |
-| Development Environment | Google Colab, Jupyter Notebook |
-
-Dependencies untuk menjalankan proyek dicantumkan dalam file `requirements.txt`.
-
-## 📚 13. References
-
-1. UCI Machine Learning Repository. [Predict Students' Dropout and Academic Success](https://archive.ics.uci.edu/dataset/697/predict+students+dropout+and+academic+success).
-2. Realinho, V., Vieira Martins, M., Machado, J., & Baptista, L. (2021). [Predict Students' Dropout and Academic Success](https://doi.org/10.24432/C5MC89).
-3. [Scikit-learn Documentation](https://scikit-learn.org/stable/).
-4. [Streamlit Documentation](https://docs.streamlit.io/).
-5. [Google Looker Studio](https://lookerstudio.google.com/).
+1. **Memperkuat pemantauan pembayaran biaya kuliah.** Institusi dapat mengidentifikasi mahasiswa yang belum membayar tepat waktu, menyampaikan pengingat, dan menyediakan jalur konsultasi administrasi atau pembiayaan.
+2. **Menyediakan tindak lanjut bagi mahasiswa dengan tunggakan.** Status tunggakan dapat menjadi salah satu sinyal untuk menawarkan konsultasi dan informasi bantuan yang sesuai. Status tersebut tidak boleh digunakan untuk memberi stigma atau mengambil keputusan otomatis terhadap mahasiswa.
+3. **Memantau capaian akademik sejak semester pertama.** Jumlah mata kuliah yang disetujui dan nilai semester pertama dapat ditinjau untuk mengenali mahasiswa yang mungkin membutuhkan pendampingan akademik lebih awal.
+4. **Mengevaluasi akses terhadap beasiswa.** Institusi dapat meninjau penyebaran informasi, akses, dan kebutuhan bantuan mahasiswa. Perbedaan status antara penerima dan bukan penerima beasiswa pada dataset perlu ditindaklanjuti dengan evaluasi menggunakan data internal; hasil analisis ini sendiri tidak membuktikan dampak kausal beasiswa.
+5. **Meninjau perbedaan antarprogram studi.** Program studi dengan pola dropout yang berbeda dapat dianalisis lebih lanjut dengan mempertimbangkan jumlah mahasiswa dan karakteristik masing-masing program.
+6. **Menggunakan model sebagai alat bantu, bukan penentu keputusan.** Hasil prediksi perlu ditinjau oleh petugas akademik dan dikonfirmasi dengan informasi terbaru. Perhatian khusus diperlukan pada kelas `Enrolled` karena recall model masih rendah.
+7. **Melakukan validasi dengan data internal.** Sebelum diterapkan, model dan indikator dashboard perlu diuji menggunakan data Jaya Jaya Institut untuk memastikan kesesuaian definisi fitur, periode pengamatan, dan karakteristik mahasiswa.
 
 ---
 
 **Author:** Liwa Uddin  
-**GitHub:** [@liwauddin928-arch](https://github.com/liwauddin928-arch)
-
-*This project is developed as a Data Science and Machine Learning portfolio project.*
+**GitHub:** [liwauddin928-arch](https://github.com/liwauddin928-arch)
