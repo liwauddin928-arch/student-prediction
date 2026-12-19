@@ -181,6 +181,40 @@ CLASS_COLORS = {
 }
 
 
+
+def style_plotly_figure(fig, height=380):
+    """Terapkan tema grafik dengan kontras teks yang jelas dan konsisten."""
+    axis_style = {
+        "color": "#334155",
+        "tickfont": {"family": "DM Sans, Arial, sans-serif", "size": 12, "color": "#334155"},
+        "title_font": {"family": "DM Sans, Arial, sans-serif", "size": 13, "color": "#142C3C"},
+        "gridcolor": "#E7ECEF",
+        "zerolinecolor": "#CBD5E1",
+        "linecolor": "#CBD5E1",
+        "automargin": True
+    }
+    fig.update_layout(
+        template="plotly_white",
+        font={"family": "DM Sans, Arial, sans-serif", "size": 13, "color": "#172E3B"},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=height,
+        margin={"l": 58, "r": 28, "t": 34, "b": 58},
+        legend={
+            "font": {"family": "DM Sans, Arial, sans-serif", "size": 12, "color": "#334155"},
+            "bgcolor": "rgba(255,255,255,0.92)"
+        },
+        hoverlabel={
+            "bgcolor": "#142C3C",
+            "bordercolor": "#142C3C",
+            "font": {"family": "DM Sans, Arial, sans-serif", "size": 12, "color": "#FFFFFF"}
+        },
+        xaxis=axis_style,
+        yaxis=axis_style
+    )
+    return fig
+
+
 # ==========================================================
 # 2. TAMPILAN APLIKASI / CSS
 # ==========================================================
@@ -197,7 +231,7 @@ st.markdown("""
     --ink-body: #172E3B;
     --ink-muted: #5A6973;
     --line-soft: #E1E7E5;
-    --brand: #368477;
+    --brand: #347D72;
     --brand-dark: #28695F;
 }
 
@@ -405,6 +439,64 @@ button[kind="primary"]:hover {
     font-size: 0.875rem;
     line-height: 1.5;
 }
+
+
+/* KONTRAS DAN KETERBACAAN GRAFIK */
+[data-testid="stPlotlyChart"] {
+    background: #FFFFFF !important;
+    border: 1px solid #E1E7E5 !important;
+    border-radius: 12px !important;
+    padding: 8px 10px 4px 10px !important;
+}
+
+/* PANEL FORM YANG DAPAT DIBUKA-TUTUP */
+[data-testid="stExpander"] details {
+    background: #FFFFFF !important;
+    border: 1px solid #D8E1E8 !important;
+    border-radius: 12px !important;
+    margin-bottom: 10px !important;
+}
+
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p,
+[data-testid="stExpander"] summary span {
+    color: #142C3C !important;
+    font-weight: 700 !important;
+}
+
+[data-testid="stExpander"] summary:hover {
+    color: #28695F !important;
+}
+
+/* KETERANGAN DAN TEKS UTAMA */
+.stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stCaptionContainer"] p,
+.stApp [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stMarkdownContainer"] li {
+    color: #334155 !important;
+}
+
+/* TOMBOL SEKUNDER */
+.stButton > button {
+    color: #142C3C !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 9px !important;
+    font-weight: 600 !important;
+    min-height: 42px !important;
+}
+
+.stButton > button:hover {
+    color: #1F5F56 !important;
+    border-color: #368477 !important;
+    background: #F5FAF8 !important;
+}
+
+/* JARAK ANTARWIDGET */
+[data-testid="stForm"] [data-testid="stVerticalBlock"] {
+    gap: 0.8rem;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -669,19 +761,21 @@ def binary_input(column, label):
 
 
 def count_input(column, label):
+    """Input hitungan sebagai bilangan bulat dalam rentang data yang tersedia."""
+    values = pd.to_numeric(data[column], errors="coerce").dropna()
+    if values.empty:
+        raise ValueError(f"Tidak ditemukan nilai untuk {column}.")
 
-    values = sorted(
-        pd.to_numeric(
-            data[column],
-            errors="coerce"
-        ).dropna().astype(int).unique()
-    )
+    minimum = int(np.floor(values.min()))
+    maximum = int(np.ceil(values.max()))
 
-    return st.selectbox(
+    return st.number_input(
         label,
-        options=values,
-        index=None,
-        placeholder="Pilih jumlah",
+        min_value=minimum,
+        max_value=maximum,
+        value=None,
+        step=1,
+        placeholder="Masukkan jumlah",
         help=FIELD_HELP.get(column),
         key=f"count_{column}"
     )
@@ -865,6 +959,246 @@ def apply_example_profile(row):
     st.session_state["macro_combination"] = macro_options.index(selected_macro)
 
 
+def clear_assessment_result():
+    """Hapus hasil lama ketika pengguna mengganti mode penggunaan."""
+    st.session_state["assessment_result"] = None
+
+
+MANUAL_STEP_FIELDS = [
+    ["Marital_status", "Gender", "Age_at_enrollment", "Nacionality"],
+    ["Application_mode", "Application_order", "Course", "Daytime_evening_attendance",
+     "Previous_qualification", "Previous_qualification_grade", "Admission_grade"],
+    ["Mothers_qualification", "Mothers_occupation", "Fathers_qualification", "Fathers_occupation"],
+    ["Displaced", "Educational_special_needs", "International"],
+    ["Curricular_units_1st_sem_credited", "Curricular_units_1st_sem_enrolled",
+     "Curricular_units_1st_sem_evaluations", "Curricular_units_1st_sem_approved",
+     "Curricular_units_1st_sem_grade", "Curricular_units_1st_sem_without_evaluations"],
+    ["Debtor", "Scholarship_holder", "Tuition_fees_up_to_date"],
+    ["Unemployment_rate", "Inflation_rate", "GDP"]
+]
+
+
+def widget_key_for_feature(column):
+    if column in CATEGORY_COLUMNS:
+        return f"category_{column}"
+    if column in BINARY_COLUMNS:
+        return f"binary_{column}"
+    if column in COUNT_COLUMNS:
+        return f"count_{column}"
+    return f"numeric_{column}"
+
+
+def restore_manual_step_inputs(step):
+    """Pulihkan input langkah yang pernah diisi setelah widget langkah lain disembunyikan.
+
+    Streamlit dapat membersihkan state widget ketika widget tidak dirender pada suatu rerun.
+    Salinan nilai pada manual_values menjadi sumber pemulihan saat pengguna menekan Kembali.
+    Nilai yang sudah dikirim pada form aktif tidak ditimpa karena hanya key yang hilang yang
+    dipulihkan.
+    """
+    saved_values = st.session_state.get("manual_values", {})
+    for column in MANUAL_STEP_FIELDS[step]:
+        widget_key = widget_key_for_feature(column)
+        if column in saved_values and widget_key not in st.session_state:
+            st.session_state[widget_key] = saved_values[column]
+
+    if step == 6:
+        macro_columns = ["Unemployment_rate", "Inflation_rate", "GDP"]
+        if all(column in saved_values for column in macro_columns):
+            macro_data = (
+                data[macro_columns]
+                .drop_duplicates()
+                .sort_values(macro_columns)
+                .reset_index(drop=True)
+            )
+            options = [tuple(float(value) for value in row) for row in macro_data.to_numpy()]
+            saved_macro = tuple(float(saved_values[column]) for column in macro_columns)
+            if saved_macro in options and "macro_combination" not in st.session_state:
+                st.session_state["macro_combination"] = options.index(saved_macro)
+
+
+def clear_manual_inputs():
+    """Reset seluruh widget input manual dan progres wizard."""
+    for column in FEATURE_COLUMNS:
+        widget_key = widget_key_for_feature(column)
+        st.session_state[widget_key] = None
+
+    st.session_state["macro_combination"] = None
+    st.session_state["manual_values"] = {}
+    st.session_state["manual_step"] = 0
+    st.session_state["assessment_result"] = None
+
+
+def load_selected_profile_for_manual_edit():
+    """Pindahkan profil contoh terpilih ke mode input manual untuk diedit."""
+    examples = (
+        data[FEATURE_COLUMNS]
+        .sample(n=min(3, len(data)), random_state=42)
+        .reset_index(drop=True)
+    )
+    selected_index = int(st.session_state.get("example_profile_selector", 0))
+    selected_index = max(0, min(selected_index, len(examples) - 1))
+    selected_profile = examples.iloc[selected_index]
+    apply_example_profile(selected_profile)
+    # Simpan semua 30 nilai di state aplikasi agar nilai pada langkah yang
+    # belum tampil tidak hilang saat Streamlit membersihkan state widget tersembunyi.
+    st.session_state["manual_values"] = {
+        column: selected_profile[column].item()
+        if hasattr(selected_profile[column], "item")
+        else selected_profile[column]
+        for column in FEATURE_COLUMNS
+    }
+    st.session_state["manual_step"] = 0
+    st.session_state["assessment_result"] = None
+    st.session_state["assessment_mode"] = "Input data sendiri"
+
+
+def validate_input_values(input_values):
+    """Validasi kelengkapan dan konsistensi fitur sebelum prediksi."""
+    missing = [column for column in FEATURE_COLUMNS if input_values.get(column) is None]
+    if missing:
+        return [f"Informasi belum diisi: {', '.join(missing)}"]
+
+    errors = []
+    enrolled = int(input_values["Curricular_units_1st_sem_enrolled"])
+    approved = int(input_values["Curricular_units_1st_sem_approved"])
+    evaluations = int(input_values["Curricular_units_1st_sem_evaluations"])
+    without_evaluation = int(input_values["Curricular_units_1st_sem_without_evaluations"])
+
+    if approved > enrolled:
+        errors.append("Jumlah mata kuliah yang lulus tidak boleh melebihi jumlah mata kuliah yang diambil.")
+    if approved > evaluations:
+        errors.append("Jumlah mata kuliah yang lulus tidak boleh melebihi jumlah evaluasi yang tercatat.")
+    if without_evaluation > enrolled:
+        errors.append("Jumlah mata kuliah tanpa evaluasi tidak boleh melebihi jumlah mata kuliah yang diambil.")
+
+    return errors
+
+
+def make_prediction(input_values):
+    """Validasi, susun 30 fitur, dan jalankan pipeline model final."""
+    errors = validate_input_values(input_values)
+    if errors:
+        raise ValueError("\n".join(errors))
+
+    input_df = pd.DataFrame(
+        [[input_values[column] for column in FEATURE_COLUMNS]],
+        columns=FEATURE_COLUMNS
+    )
+
+    for column in CATEGORY_COLUMNS + BINARY_COLUMNS + COUNT_COLUMNS + ["Age_at_enrollment"]:
+        input_df[column] = pd.to_numeric(input_df[column], errors="raise").astype(int)
+
+    decimal_columns = [
+        "Previous_qualification_grade",
+        "Admission_grade",
+        "Curricular_units_1st_sem_grade",
+        "Unemployment_rate",
+        "Inflation_rate",
+        "GDP"
+    ]
+    for column in decimal_columns:
+        input_df[column] = pd.to_numeric(input_df[column], errors="raise").astype(float)
+
+    if list(input_df.columns) != FEATURE_COLUMNS:
+        raise ValueError("Urutan fitur input tidak sesuai dengan model.")
+
+    prediction = model.predict(input_df)[0]
+    probabilities = np.asarray(model.predict_proba(input_df)[0], dtype=float)
+    model_classes = list(model.classes_)
+
+    if prediction not in model_classes:
+        raise ValueError("Kelas hasil prediksi tidak ditemukan dalam kelas model.")
+    if len(probabilities) != len(model_classes):
+        raise ValueError("Jumlah probabilitas tidak sesuai dengan jumlah kelas model.")
+    if not np.all(np.isfinite(probabilities)):
+        raise ValueError("Probabilitas model mengandung nilai yang tidak valid.")
+    if np.any(probabilities < 0) or np.any(probabilities > 1):
+        raise ValueError("Probabilitas berada di luar rentang 0–1.")
+    if not np.isclose(probabilities.sum(), 1.0, atol=1e-5):
+        raise ValueError("Total probabilitas tidak mendekati 1.")
+
+    return {
+        "prediction": str(prediction),
+        "probabilities": {str(label): float(value) for label, value in zip(model_classes, probabilities)},
+        "input_values": {column: input_df.iloc[0][column].item() if hasattr(input_df.iloc[0][column], "item") else input_df.iloc[0][column] for column in FEATURE_COLUMNS}
+    }
+
+
+def render_prediction_result(result, source_label):
+    """Tampilkan hasil prediksi yang sama untuk mode cepat dan mode manual."""
+    prediction = result["prediction"]
+    probability_map = result["probabilities"]
+    prediction_probability = probability_map[prediction]
+
+    st.divider()
+    st.markdown('<div class="eyebrow">HASIL PREDIKSI</div>', unsafe_allow_html=True)
+    st.subheader("Estimasi Status Mahasiswa")
+    st.caption(f"Sumber input: {source_label}")
+
+    with st.container(border=True):
+        result_col, probability_col = st.columns([1, 1])
+        with result_col:
+            st.caption("STATUS HASIL PREDIKSI")
+            st.title(prediction)
+        with probability_col:
+            st.metric("Probabilitas kelas prediksi", f"{prediction_probability:.2%}")
+
+    probability_df = pd.DataFrame({
+        "Status": list(probability_map.keys()),
+        "Probabilitas": list(probability_map.values())
+    }).sort_values("Probabilitas", ascending=False)
+
+    st.subheader("Probabilitas Setiap Kelas")
+    probability_chart = px.bar(
+        probability_df,
+        x="Status",
+        y="Probabilitas",
+        color="Status",
+        text="Probabilitas",
+        color_discrete_map=CLASS_COLORS,
+        category_orders={"Status": TARGET_CLASSES}
+    )
+    probability_chart.update_traces(
+        texttemplate="%{text:.1%}",
+        textposition="outside",
+        textfont={"family": "DM Sans, Arial, sans-serif", "size": 13, "color": "#142C3C"},
+        cliponaxis=False,
+        hovertemplate="<b>%{x}</b><br>Probabilitas: %{y:.2%}<extra></extra>"
+    )
+    probability_chart.update_layout(
+        showlegend=False,
+        xaxis_title="Status",
+        yaxis_title="Probabilitas",
+        yaxis_tickformat=".0%",
+        yaxis_range=[0, min(1.15, max(0.1, float(probability_df["Probabilitas"].max()) * 1.2))]
+    )
+    style_plotly_figure(probability_chart, height=340)
+    st.plotly_chart(
+        probability_chart,
+        width="stretch",
+        theme=None,
+        config={"displayModeBar": False, "responsive": True}
+    )
+
+    st.info(
+        f"Model memilih kelas **{prediction}** dengan probabilitas "
+        f"**{prediction_probability:.2%}** berdasarkan 30 fitur yang diberikan."
+    )
+    st.warning(
+        "Hasil ini merupakan estimasi model, bukan kepastian status akhir mahasiswa. "
+        "Probabilitas yang ditampilkan tidak otomatis terkalibrasi dan tidak boleh "
+        "menjadi satu-satunya dasar keputusan akademik."
+    )
+
+    with st.expander("Lihat rincian 30 fitur yang digunakan"):
+        detail = pd.DataFrame({
+            "Fitur": FEATURE_COLUMNS,
+            "Nilai masukan": [result["input_values"][column] for column in FEATURE_COLUMNS]
+        })
+        st.dataframe(detail, hide_index=True, width="stretch")
+
+
 # ==========================================================
 # 6. SIDEBAR / NAVIGASI
 # ==========================================================
@@ -914,9 +1248,9 @@ if page == "Overview":
     st.title("Prediksi Keberhasilan Studi Mahasiswa")
 
     st.write(
-        "Aplikasi ini digunakan untuk memperkirakan status akhir "
-        "mahasiswa berdasarkan informasi pendaftaran dan "
-        "hasil akademik semester pertama."
+        "Aplikasi ini membantu pengguna mencoba prediksi melalui profil contoh "
+        "atau memasukkan data mahasiswa secara bertahap berdasarkan "
+        "informasi pendaftaran dan akademik semester pertama."
     )
 
     st.caption(
@@ -973,6 +1307,8 @@ if page == "Overview":
 
         fig.update_traces(
             textposition="outside",
+            textfont={"family": "DM Sans, Arial, sans-serif", "size": 12, "color": "#142C3C"},
+            cliponaxis=False,
             hovertemplate=(
                 "<b>%{x}</b><br>"
                 "Jumlah: %{y:,}<br>"
@@ -983,15 +1319,16 @@ if page == "Overview":
 
         fig.update_layout(
             showlegend=False,
-            plot_bgcolor="white",
-            paper_bgcolor="white",
             xaxis_title="Status",
             yaxis_title="Jumlah mahasiswa"
         )
+        style_plotly_figure(fig, height=360)
 
         st.plotly_chart(
             fig,
-            width="stretch"
+            width="stretch",
+            theme=None,
+            config={"displayModeBar": False, "responsive": True}
         )
 
     with right:
@@ -1057,30 +1394,34 @@ if page == "Overview":
 
 elif page == "Student Assessment":
 
-    st.markdown(
-        '<div class="eyebrow">PENILAIAN INDIVIDU</div>',
-        unsafe_allow_html=True
-    )
-
+    st.markdown('<div class="eyebrow">PENILAIAN INDIVIDU</div>', unsafe_allow_html=True)
     st.title("Penilaian Mahasiswa")
-
     st.write(
-        "Lengkapi informasi mahasiswa untuk memperoleh "
-        "estimasi status akhir studi."
+        "Pilih cara yang paling sesuai: coba prediksi menggunakan profil contoh, "
+        "atau masukkan data secara bertahap."
     )
-
     st.caption(
-        "Isi seluruh informasi berdasarkan data yang tersedia. "
-        "Gunakan profil contoh untuk mengisi formulir secara otomatis, "
-        "lalu sesuaikan nilainya jika diperlukan."
+        "Model menggunakan 30 fitur yang tersedia hingga akhir semester pertama. "
+        "Hasilnya merupakan estimasi, bukan keputusan akademik."
     )
 
-    st.markdown("### Mulai dengan Profil Contoh")
-    st.info(
-        "Profil contoh diambil dari baris dataset publik yang digunakan "
-        "dalam proyek ini. Profil tersebut hanya untuk demonstrasi, "
-        "bukan data aktual mahasiswa Jaya Jaya Institut dan bukan "
-        "rekomendasi keputusan akademik."
+    if "assessment_mode" not in st.session_state:
+        st.session_state["assessment_mode"] = "Coba prediksi cepat"
+    if "manual_step" not in st.session_state:
+        st.session_state["manual_step"] = 0
+    if "manual_values" not in st.session_state:
+        st.session_state["manual_values"] = {}
+    if "assessment_result" not in st.session_state:
+        st.session_state["assessment_result"] = None
+
+    st.markdown("### Bagaimana Anda ingin memulai?")
+    assessment_mode = st.radio(
+        "Pilih mode penggunaan",
+        options=["Coba prediksi cepat", "Input data sendiri"],
+        horizontal=True,
+        key="assessment_mode",
+        on_change=clear_assessment_result,
+        label_visibility="collapsed"
     )
 
     example_profiles = (
@@ -1088,717 +1429,291 @@ elif page == "Student Assessment":
         .sample(n=min(3, len(data)), random_state=42)
         .reset_index(drop=True)
     )
-    example_options = list(range(len(example_profiles)))
-    selected_example = st.selectbox(
-        "Pilih profil contoh",
-        options=example_options,
-        format_func=lambda index: f"Profil contoh {index + 1}",
-        key="example_profile_selector",
-        help=(
-            "Setiap profil merupakan satu baris fitur dari dataset publik. "
-            "Status aktual tidak ditampilkan pada formulir contoh."
+
+    if assessment_mode == "Coba prediksi cepat":
+        st.markdown("#### Coba Prediksi Cepat")
+        st.write(
+            "Pilih satu profil demonstrasi dari dataset publik. Anda dapat langsung "
+            "menjalankan prediksi atau membuka detailnya untuk disunting."
         )
-    )
+        st.info(
+            "Profil ini berasal dari dataset publik yang digunakan dalam proyek, "
+            "bukan data aktual mahasiswa Jaya Jaya Institut. Status aktual profil "
+            "tidak ditampilkan dan profil contoh bukan rekomendasi keputusan akademik."
+        )
 
-    if st.button(
-        "Isi Formulir dengan Profil Contoh",
-        key="load_example_profile",
-        type="secondary",
-        width="stretch"
-    ):
-        try:
-            apply_example_profile(example_profiles.iloc[selected_example])
-            st.success(
-                "Profil contoh berhasil dimuat. Kamu dapat meninjau "
-                "dan mengubah setiap nilai sebelum menjalankan prediksi."
+        selected_example = st.selectbox(
+            "Profil demonstrasi",
+            options=list(range(len(example_profiles))),
+            index=0,
+            format_func=lambda index: f"Profil contoh {index + 1}",
+            key="example_profile_selector",
+            help="Pilih salah satu baris fitur dari dataset publik untuk mencoba alur prediksi."
+        )
+        selected_profile = example_profiles.iloc[int(selected_example)]
+
+        course_code = int(selected_profile["Course"])
+        course_name = mappings["Course"].get(course_code, f"Kode {course_code}")
+        gender_name = BINARY_LABELS["Gender"].get(int(selected_profile["Gender"]), "Tidak diketahui")
+        tuition_name = BINARY_LABELS["Tuition_fees_up_to_date"].get(int(selected_profile["Tuition_fees_up_to_date"]), "Tidak diketahui")
+        scholarship_name = BINARY_LABELS["Scholarship_holder"].get(int(selected_profile["Scholarship_holder"]), "Tidak diketahui")
+
+        with st.container(border=True):
+            st.markdown("**Ringkasan profil terpilih**")
+            summary_cols = st.columns(3)
+            summary_cols[0].metric("Usia saat mendaftar", f"{int(selected_profile['Age_at_enrollment'])} tahun")
+            summary_cols[1].metric("Mata kuliah diambil", int(selected_profile["Curricular_units_1st_sem_enrolled"]))
+            summary_cols[2].metric("Mata kuliah disetujui", int(selected_profile["Curricular_units_1st_sem_approved"]))
+            st.write(
+                f"**Program studi:** {course_name}  ·  **Jenis kelamin:** {gender_name}  "
+                f"·  **Pembayaran tepat waktu:** {tuition_name}  "
+                f"·  **Penerima beasiswa:** {scholarship_name}"
             )
-        except Exception as error:
-            st.error(f"Profil contoh gagal dimuat: {error}")
-
-    st.divider()
-
-    with st.form("assessment_form"):
-
-        input_values = {}
-
-        # --------------------------------------------------
-        # A. INFORMASI PRIBADI
-        # --------------------------------------------------
-
-        st.subheader("01 — Informasi Pribadi")
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-
-            input_values["Marital_status"] = category_input(
-                "Marital_status",
-                "Status Perkawinan"
-            )
-
-            input_values["Gender"] = binary_input(
-                "Gender",
-                "Jenis Kelamin"
+            st.caption(
+                "Ringkasan hanya menampilkan sebagian karakteristik. Seluruh 30 fitur "
+                "tetap digunakan ketika model melakukan prediksi."
             )
 
-        with c2:
+        with st.expander("Lihat seluruh 30 fitur profil contoh"):
+            profile_detail = pd.DataFrame({
+                "Fitur": FEATURE_COLUMNS,
+                "Nilai": [selected_profile[column] for column in FEATURE_COLUMNS]
+            })
+            st.dataframe(profile_detail, hide_index=True, width="stretch")
 
-            input_values["Age_at_enrollment"] = numeric_input(
-                "Age_at_enrollment",
-                "Usia Saat Mendaftar",
-                step=1
+        action_predict, action_edit = st.columns([1.4, 1])
+        with action_predict:
+            predict_example_clicked = st.button(
+                "Prediksi dengan Profil Ini",
+                type="primary",
+                width="stretch",
+                key="predict_selected_example"
+            )
+        with action_edit:
+            st.button(
+                "Edit Profil Ini",
+                width="stretch",
+                key="edit_selected_example",
+                on_click=load_selected_profile_for_manual_edit
             )
 
-            input_values["Nacionality"] = category_input(
-                "Nacionality",
-                "Kewarganegaraan"
-            )
+        if predict_example_clicked:
+            try:
+                st.session_state["assessment_result"] = {
+                    "mode": "Coba prediksi cepat",
+                    "source": f"Profil contoh {int(selected_example) + 1}",
+                    **make_prediction(selected_profile.to_dict())
+                }
+            except Exception as error:
+                st.error(f"Prediksi tidak dapat diproses: {error}")
 
-        st.divider()
+        result = st.session_state.get("assessment_result")
+        if result and result.get("mode") == "Coba prediksi cepat":
+            render_prediction_result(result, result.get("source", "Profil contoh"))
 
-        # --------------------------------------------------
-        # B. INFORMASI PENDAFTARAN
-        # --------------------------------------------------
-
-        st.subheader("02 — Informasi Pendaftaran")
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-
-            input_values["Application_mode"] = category_input(
-                "Application_mode",
-                "Jalur Pendaftaran"
-            )
-
-            input_values["Application_order"] = count_input(
-                "Application_order",
-                "Urutan Pilihan Program Studi"
-            )
-
-            input_values["Course"] = category_input(
-                "Course",
-                "Program Studi"
-            )
-
-            input_values[
-                "Daytime_evening_attendance"
-            ] = binary_input(
-                "Daytime_evening_attendance",
-                "Waktu Perkuliahan"
-            )
-
-        with c2:
-
-            input_values[
-                "Previous_qualification"
-            ] = category_input(
-                "Previous_qualification",
-                "Pendidikan Sebelumnya"
-            )
-
-            input_values[
-                "Previous_qualification_grade"
-            ] = numeric_input(
-                "Previous_qualification_grade",
-                "Nilai Pendidikan Sebelumnya",
-                step=0.1,
-                min_override=0,
-                max_override=200
-            )
-
-            input_values["Admission_grade"] = numeric_input(
-                "Admission_grade",
-                "Nilai Penerimaan",
-                step=0.1,
-                min_override=0,
-                max_override=200
-            )
-
-        st.divider()
-
-        # --------------------------------------------------
-        # C. LATAR BELAKANG KELUARGA
-        # --------------------------------------------------
-
-        st.subheader("03 — Latar Belakang Keluarga")
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-
-            input_values[
-                "Mothers_qualification"
-            ] = category_input(
-                "Mothers_qualification",
-                "Pendidikan Ibu"
-            )
-
-            input_values[
-                "Mothers_occupation"
-            ] = category_input(
-                "Mothers_occupation",
-                "Pekerjaan Ibu"
-            )
-
-        with c2:
-
-            input_values[
-                "Fathers_qualification"
-            ] = category_input(
-                "Fathers_qualification",
-                "Pendidikan Ayah"
-            )
-
-            input_values[
-                "Fathers_occupation"
-            ] = category_input(
-                "Fathers_occupation",
-                "Pekerjaan Ayah"
-            )
-
-        st.divider()
-
-        # --------------------------------------------------
-        # D. KONDISI MAHASISWA
-        # --------------------------------------------------
-
-        st.subheader("04 — Kondisi Mahasiswa")
-
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-
-            input_values["Displaced"] = binary_input(
-                "Displaced",
-                "Status Displaced"
-            )
-
-        with c2:
-
-            input_values[
-                "Educational_special_needs"
-            ] = binary_input(
-                "Educational_special_needs",
-                "Kebutuhan Pendidikan Khusus"
-            )
-
-        with c3:
-
-            input_values["International"] = binary_input(
-                "International",
-                "Mahasiswa Internasional"
-            )
-
+    else:
+        st.markdown("#### Input Data Sendiri")
+        st.write(
+            "Isi satu kelompok informasi pada setiap langkah. Data yang sudah diisi "
+            "akan dipertahankan saat Anda berpindah langkah."
+        )
         st.caption(
-            "Status Displaced mengikuti variabel asli dataset "
-            "dan tidak secara otomatis berarti mahasiswa pindahan."
+            "Siapkan data pendaftaran dan catatan akademik semester pertama. "
+            "Jika suatu informasi tidak tersedia, periksa catatan institusi terlebih dahulu; "
+            "jangan mengisi nilai perkiraan."
         )
 
-        st.divider()
-
-        # --------------------------------------------------
-        # E. KINERJA AKADEMIK SEMESTER PERTAMA
-        # --------------------------------------------------
-
-        st.subheader("05 — Kinerja Akademik Semester Pertama")
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-
-            input_values[
-                "Curricular_units_1st_sem_credited"
-            ] = count_input(
-                "Curricular_units_1st_sem_credited",
-                "Jumlah Mata Kuliah yang Diakui"
-            )
-
-            input_values[
-                "Curricular_units_1st_sem_enrolled"
-            ] = count_input(
-                "Curricular_units_1st_sem_enrolled",
-                "Jumlah Mata Kuliah yang Diambil"
-            )
-
-            input_values[
-                "Curricular_units_1st_sem_evaluations"
-            ] = count_input(
-                "Curricular_units_1st_sem_evaluations",
-                "Jumlah Evaluasi"
-            )
-
-        with c2:
-
-            input_values[
-                "Curricular_units_1st_sem_approved"
-            ] = count_input(
-                "Curricular_units_1st_sem_approved",
-                "Jumlah Mata Kuliah yang Lulus"
-            )
-
-            input_values[
-                "Curricular_units_1st_sem_grade"
-            ] = numeric_input(
-                "Curricular_units_1st_sem_grade",
-                "Nilai Semester Pertama",
-                step=0.01,
-                min_override=0,
-                max_override=20
-            )
-
-            input_values[
-                "Curricular_units_1st_sem_without_evaluations"
-            ] = count_input(
-                "Curricular_units_1st_sem_without_evaluations",
-                "Jumlah Mata Kuliah Tanpa Evaluasi"
-            )
-
-        st.divider()
-
-        # --------------------------------------------------
-        # F. KONDISI KEUANGAN
-        # --------------------------------------------------
-
-        st.subheader("06 — Kondisi Keuangan")
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-
-            input_values["Debtor"] = binary_input(
-                "Debtor",
-                "Memiliki Tunggakan"
-            )
-
-        with c2:
-
-            input_values[
-                "Tuition_fees_up_to_date"
-            ] = binary_input(
-                "Tuition_fees_up_to_date",
-                "Pembayaran Biaya Pendidikan"
-            )
-
-        input_values["Scholarship_holder"] = binary_input(
-            "Scholarship_holder",
-            "Penerima Beasiswa"
+        st.button(
+            "Mulai ulang formulir",
+            key="reset_manual_form",
+            on_click=clear_manual_inputs,
+            help="Menghapus seluruh nilai input manual dan memulai dari langkah pertama."
         )
 
-        st.divider()
-
-        # --------------------------------------------------
-        # G. INDIKATOR EKONOMI
-        # --------------------------------------------------
-
-        st.subheader("07 — Indikator Ekonomi Makro")
-
-        st.caption(
-            "Pilihan dibatasi pada kombinasi indikator ekonomi "
-            "yang benar-benar terdapat dalam dataset."
-        )
-
-        selected_macro = macro_input()
-
-        if selected_macro is not None:
-
-            input_values["Unemployment_rate"] = selected_macro[0]
-            input_values["Inflation_rate"] = selected_macro[1]
-            input_values["GDP"] = selected_macro[2]
-
-        else:
-
-            input_values["Unemployment_rate"] = None
-            input_values["Inflation_rate"] = None
-            input_values["GDP"] = None
-
-        st.divider()
-
-        submitted = st.form_submit_button(
-            "Jalankan Prediksi",
-            type="primary",
-            width="stretch"
-        )
-
-    # ------------------------------------------------------
-    # PROSES PREDIKSI
-    # ------------------------------------------------------
-
-    if submitted:
-
-        missing_inputs = [
-            column
-            for column in FEATURE_COLUMNS
-            if input_values.get(column) is None
+        step_titles = [
+            "Informasi pribadi",
+            "Informasi pendaftaran",
+            "Latar belakang keluarga",
+            "Kondisi mahasiswa",
+            "Kinerja akademik semester pertama",
+            "Kondisi keuangan",
+            "Indikator ekonomi makro"
         ]
+        step_counts = [len(fields) for fields in MANUAL_STEP_FIELDS]
+        manual_step = int(st.session_state.get("manual_step", 0))
+        manual_step = max(0, min(manual_step, 7))
+        st.session_state["manual_step"] = manual_step
 
-        if missing_inputs:
+        if manual_step < 7:
+            restore_manual_step_inputs(manual_step)
+            progress = (manual_step + 1) / 8
+            st.progress(progress, text=f"Langkah {manual_step + 1} dari 7 · {step_titles[manual_step]}")
+            st.markdown(f"### {manual_step + 1:02d} — {step_titles[manual_step]}")
+            st.caption(f"{step_counts[manual_step]} informasi pada bagian ini. Lengkapi berdasarkan data yang tersedia.")
 
-            st.error(
-                "Prediksi belum dapat dilakukan. "
-                "Lengkapi seluruh informasi terlebih dahulu."
-            )
+            step_values = {}
+            with st.form(f"manual_step_form_{manual_step}"):
 
-            missing_labels = {
-                "Marital_status": "Status Perkawinan",
-                "Application_mode": "Jalur Pendaftaran",
-                "Application_order": "Urutan Pilihan Program Studi",
-                "Course": "Program Studi",
-                "Daytime_evening_attendance": "Waktu Perkuliahan",
-                "Previous_qualification": "Pendidikan Sebelumnya",
-                "Previous_qualification_grade": "Nilai Pendidikan Sebelumnya",
-                "Nacionality": "Kewarganegaraan",
-                "Mothers_qualification": "Pendidikan Ibu",
-                "Fathers_qualification": "Pendidikan Ayah",
-                "Mothers_occupation": "Pekerjaan Ibu",
-                "Fathers_occupation": "Pekerjaan Ayah",
-                "Admission_grade": "Nilai Penerimaan",
-                "Displaced": "Status Displaced",
-                "Educational_special_needs": "Kebutuhan Pendidikan Khusus",
-                "Debtor": "Memiliki Tunggakan",
-                "Tuition_fees_up_to_date": "Pembayaran Biaya Pendidikan",
-                "Gender": "Jenis Kelamin",
-                "Scholarship_holder": "Penerima Beasiswa",
-                "Age_at_enrollment": "Usia Saat Mendaftar",
-                "International": "Mahasiswa Internasional",
-                "Curricular_units_1st_sem_credited": "Jumlah Mata Kuliah yang Diakui",
-                "Curricular_units_1st_sem_enrolled": "Jumlah Mata Kuliah yang Diambil",
-                "Curricular_units_1st_sem_evaluations": "Jumlah Evaluasi",
-                "Curricular_units_1st_sem_approved": "Jumlah Mata Kuliah yang Lulus",
-                "Curricular_units_1st_sem_grade": "Nilai Semester Pertama",
-                "Curricular_units_1st_sem_without_evaluations": "Jumlah Mata Kuliah Tanpa Evaluasi",
-                "Unemployment_rate": "Tingkat Pengangguran",
-                "Inflation_rate": "Tingkat Inflasi",
-                "GDP": "Pertumbuhan PDB"
-            }
+                if manual_step == 0:
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        step_values["Marital_status"] = category_input("Marital_status", "Status perkawinan")
+                        step_values["Gender"] = binary_input("Gender", "Jenis kelamin")
+                    with c2:
+                        step_values["Age_at_enrollment"] = numeric_input("Age_at_enrollment", "Usia saat mendaftar", step=1)
+                        step_values["Nacionality"] = category_input("Nacionality", "Kewarganegaraan")
 
-            for column in missing_inputs:
+                elif manual_step == 1:
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        step_values["Application_mode"] = category_input("Application_mode", "Jalur pendaftaran")
+                        step_values["Application_order"] = count_input("Application_order", "Urutan pilihan program studi")
+                        step_values["Course"] = category_input("Course", "Program studi")
+                        step_values["Daytime_evening_attendance"] = binary_input("Daytime_evening_attendance", "Waktu perkuliahan")
+                    with c2:
+                        step_values["Previous_qualification"] = category_input("Previous_qualification", "Pendidikan sebelumnya")
+                        step_values["Previous_qualification_grade"] = numeric_input("Previous_qualification_grade", "Nilai pendidikan sebelumnya", step=0.1, min_override=0, max_override=200)
+                        step_values["Admission_grade"] = numeric_input("Admission_grade", "Nilai penerimaan", step=0.1, min_override=0, max_override=200)
 
-                st.write(
-                    f"- {missing_labels.get(column, column)}"
-                )
+                elif manual_step == 2:
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        step_values["Mothers_qualification"] = category_input("Mothers_qualification", "Pendidikan ibu")
+                        step_values["Mothers_occupation"] = category_input("Mothers_occupation", "Pekerjaan ibu")
+                    with c2:
+                        step_values["Fathers_qualification"] = category_input("Fathers_qualification", "Pendidikan ayah")
+                        step_values["Fathers_occupation"] = category_input("Fathers_occupation", "Pekerjaan ayah")
 
-        else:
-
-            enrolled_units = int(
-                input_values["Curricular_units_1st_sem_enrolled"]
-            )
-            approved_units = int(
-                input_values["Curricular_units_1st_sem_approved"]
-            )
-            evaluations_units = int(
-                input_values["Curricular_units_1st_sem_evaluations"]
-            )
-            units_without_evaluation = int(
-                input_values["Curricular_units_1st_sem_without_evaluations"]
-            )
-
-            validation_errors = []
-            if approved_units > enrolled_units:
-                validation_errors.append(
-                    "Jumlah mata kuliah yang lulus tidak boleh melebihi "
-                    "jumlah mata kuliah yang diambil."
-                )
-            if approved_units > evaluations_units:
-                validation_errors.append(
-                    "Jumlah mata kuliah yang lulus tidak boleh melebihi "
-                    "jumlah evaluasi yang tercatat."
-                )
-            if units_without_evaluation > enrolled_units:
-                validation_errors.append(
-                    "Jumlah mata kuliah tanpa evaluasi tidak boleh melebihi "
-                    "jumlah mata kuliah yang diambil."
-                )
-
-            if validation_errors:
-                st.error("Periksa kembali konsistensi data akademik:")
-                for message in validation_errors:
-                    st.write(f"- {message}")
-            else:
-                try:
-
-                    # Susun data sesuai urutan fitur model.
-
-                    input_df = pd.DataFrame(
-                        [
-                            [
-                                input_values[column]
-                                for column in FEATURE_COLUMNS
-                            ]
-                        ],
-                        columns=FEATURE_COLUMNS
+                elif manual_step == 3:
+                    c1, c2, c3 = st.columns(3)
+                    with c1:
+                        step_values["Displaced"] = binary_input("Displaced", "Status displaced")
+                    with c2:
+                        step_values["Educational_special_needs"] = binary_input("Educational_special_needs", "Kebutuhan pendidikan khusus")
+                    with c3:
+                        step_values["International"] = binary_input("International", "Mahasiswa internasional")
+                    st.caption(
+                        "Status displaced mengikuti definisi asli dataset dan tidak otomatis berarti mahasiswa pindahan."
                     )
 
-                    # Konversi kategori menjadi integer.
+                elif manual_step == 4:
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        step_values["Curricular_units_1st_sem_credited"] = count_input("Curricular_units_1st_sem_credited", "Jumlah mata kuliah yang diakui")
+                        step_values["Curricular_units_1st_sem_enrolled"] = count_input("Curricular_units_1st_sem_enrolled", "Jumlah mata kuliah yang diambil")
+                        step_values["Curricular_units_1st_sem_evaluations"] = count_input("Curricular_units_1st_sem_evaluations", "Jumlah evaluasi")
+                    with c2:
+                        step_values["Curricular_units_1st_sem_approved"] = count_input("Curricular_units_1st_sem_approved", "Jumlah mata kuliah yang lulus")
+                        step_values["Curricular_units_1st_sem_grade"] = numeric_input("Curricular_units_1st_sem_grade", "Nilai semester pertama", step=0.01, min_override=0, max_override=20)
+                        step_values["Curricular_units_1st_sem_without_evaluations"] = count_input("Curricular_units_1st_sem_without_evaluations", "Jumlah mata kuliah tanpa evaluasi")
 
-                    for column in CATEGORY_COLUMNS:
+                elif manual_step == 5:
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        step_values["Debtor"] = binary_input("Debtor", "Memiliki tunggakan")
+                        step_values["Scholarship_holder"] = binary_input("Scholarship_holder", "Penerima beasiswa")
+                    with c2:
+                        step_values["Tuition_fees_up_to_date"] = binary_input("Tuition_fees_up_to_date", "Pembayaran biaya pendidikan tepat waktu")
+                    st.caption("Pilih kondisi sesuai catatan administrasi mahasiswa.")
 
-                        input_df[column] = (
-                            input_df[column].astype(int)
-                        )
-
-                    # Konversi fitur biner menjadi integer.
-
-                    for column in BINARY_COLUMNS:
-
-                        input_df[column] = (
-                            input_df[column].astype(int)
-                        )
-
-                    # Konversi fitur jumlah menjadi integer.
-
-                    for column in COUNT_COLUMNS:
-
-                        input_df[column] = (
-                            input_df[column].astype(int)
-                        )
-
-                    # Konversi fitur numerik menjadi float.
-
-                    decimal_columns = [
-                        "Previous_qualification_grade",
-                        "Admission_grade",
-                        "Curricular_units_1st_sem_grade",
-                        "Unemployment_rate",
-                        "Inflation_rate",
-                        "GDP"
-                    ]
-
-                    for column in decimal_columns:
-
-                        input_df[column] = (
-                            input_df[column].astype(float)
-                        )
-
-                    if list(input_df.columns) != FEATURE_COLUMNS:
-
-                        raise ValueError(
-                            "Urutan fitur input tidak sesuai."
-                        )
-
-                    # --------------------------------------------------
-                    # PREDIKSI MODEL
-                    # --------------------------------------------------
-
-                    prediction = model.predict(input_df)[0]
-
-                    probabilities = model.predict_proba(input_df)[0]
-
-                    model_classes = list(model.classes_)
-
-                    # Validasi hasil prediksi dan probabilitas.
-
-                    if prediction not in model_classes:
-
-                        raise ValueError(
-                            "Kelas hasil prediksi tidak ditemukan "
-                            "dalam kelas model."
-                        )
-
-                    if len(probabilities) != len(model_classes):
-
-                        raise ValueError(
-                            "Jumlah probabilitas tidak sesuai "
-                            "dengan jumlah kelas model."
-                        )
-
-                    if not np.all(np.isfinite(probabilities)):
-
-                        raise ValueError(
-                            "Probabilitas model mengandung nilai "
-                            "yang tidak valid."
-                        )
-
-                    if np.any(probabilities < 0) or np.any(probabilities > 1):
-
-                        raise ValueError(
-                            "Nilai probabilitas berada di luar rentang 0–1."
-                        )
-
-                    if not np.isclose(
-                        np.sum(probabilities),
-                        1.0,
-                        atol=1e-5
-                    ):
-
-                        raise ValueError(
-                            "Total probabilitas tidak mendekati 1."
-                        )
-
-                    # Probabilitas kelas yang diprediksi model.
-
-                    prediction_probability = float(
-                        probabilities[model_classes.index(prediction)]
+                elif manual_step == 6:
+                    st.write(
+                        "Pilih satu kombinasi indikator ekonomi yang benar-benar tersedia "
+                        "bersama pada dataset. Jangan menggabungkan nilai secara terpisah."
                     )
+                    selected_macro = macro_input()
+                    if selected_macro is not None:
+                        step_values["Unemployment_rate"] = selected_macro[0]
+                        step_values["Inflation_rate"] = selected_macro[1]
+                        step_values["GDP"] = selected_macro[2]
+                    else:
+                        step_values["Unemployment_rate"] = None
+                        step_values["Inflation_rate"] = None
+                        step_values["GDP"] = None
 
-                    # Tabel probabilitas seluruh kelas.
-
-                    probability_df = pd.DataFrame({
-                        "Status": model_classes,
-                        "Probability": probabilities
-                    })
-
-                    probability_df = probability_df.sort_values(
-                        by="Probability",
-                        ascending=False
-                    ).reset_index(drop=True)
-
-                    # --------------------------------------------------
-                    # HASIL PREDIKSI
-                    # --------------------------------------------------
-
-                    st.divider()
-
-                    st.markdown(
-                        '<div class="eyebrow">HASIL PREDIKSI</div>',
-                        unsafe_allow_html=True
+                nav_back, nav_next = st.columns([1, 2])
+                with nav_back:
+                    back_clicked = st.form_submit_button(
+                        "← Kembali",
+                        disabled=(manual_step == 0),
+                        width="stretch"
                     )
-
-                    st.subheader("Estimasi Status Mahasiswa")
-
-                    # Kartu hasil prediksi.
-
-                    with st.container(border=True):
-
-                        st.caption("STATUS HASIL PREDIKSI")
-
-                        st.title(str(prediction))
-
-                        st.metric(
-                            label="Probabilitas Kelas Prediksi",
-                            value=f"{prediction_probability:.2%}"
-                        )
-
-                        st.caption(
-                            "Status tersebut merupakan kelas yang "
-                            "dipilih oleh model berdasarkan data masukan."
-                        )
-
-                    # --------------------------------------------------
-                    # TABEL PROBABILITAS
-                    # --------------------------------------------------
-
-                    st.subheader("Probabilitas Setiap Kelas")
-
-                    probability_display = probability_df.copy()
-
-                    probability_display["Probabilitas"] = (
-                        probability_display["Probability"]
-                        .map(lambda value: f"{value:.2%}")
-                    )
-
-                    probability_display = probability_display[
-                        ["Status", "Probabilitas"]
-                    ]
-
-                    st.dataframe(
-                        probability_display,
-                        use_container_width=True,
-                        hide_index=True
-                    )
-
-                    # --------------------------------------------------
-                    # GRAFIK PROBABILITAS
-                    # --------------------------------------------------
-
-                    st.subheader("Distribusi Probabilitas Prediksi")
-
-                    probability_chart = px.bar(
-                        probability_df,
-                        x="Status",
-                        y="Probability",
-                        color="Status",
-                        text="Probability",
-                        color_discrete_map=CLASS_COLORS,
-                        category_orders={
-                            "Status": TARGET_CLASSES
-                        }
-                    )
-
-                    probability_chart.update_traces(
-                        texttemplate="%{text:.2%}",
-                        textposition="outside",
-                        cliponaxis=False,
-                        hovertemplate=(
-                            "<b>%{x}</b><br>"
-                            "Probabilitas: %{y:.2%}"
-                            "<extra></extra>"
-                        )
-                    )
-
-                    probability_chart.update_layout(
-                        showlegend=False,
-                        plot_bgcolor="white",
-                        paper_bgcolor="white",
-                        xaxis_title="Status",
-                        yaxis_title="Probabilitas",
-                        yaxis_tickformat=".0%",
-                        yaxis_range=[
-                            0,
-                            min(
-                                1.15,
-                                max(
-                                    0.1,
-                                    float(
-                                        probability_df["Probability"].max()
-                                    ) * 1.2
-                                )
-                            )
-                        ]
-                    )
-
-                    st.plotly_chart(
-                        probability_chart,
+                with nav_next:
+                    next_clicked = st.form_submit_button(
+                        "Selanjutnya →" if manual_step < 6 else "Tinjau data →",
+                        type="primary",
                         width="stretch"
                     )
 
-                    # --------------------------------------------------
-                    # INTERPRETASI HASIL
-                    # --------------------------------------------------
+            if back_clicked:
+                st.session_state["manual_values"].update(step_values)
+                st.session_state["manual_step"] = max(0, manual_step - 1)
+                st.rerun()
 
-                    st.subheader("Interpretasi Hasil")
-
-                    st.info(
-                        f"Model memprediksi status mahasiswa sebagai "
-                        f"**{prediction}** dengan probabilitas "
-                        f"**{prediction_probability:.2%}**."
-                    )
-
-                    st.warning(
-                        "Hasil prediksi merupakan estimasi berdasarkan "
-                        "pola yang dipelajari model, bukan kepastian "
-                        "status akhir mahasiswa. Probabilitas yang "
-                        "ditampilkan juga tidak otomatis menunjukkan "
-                        "probabilitas yang telah terkalibrasi."
-                    )
-
-                    # --------------------------------------------------
-                    # RINCIAN DATA MASUKAN
-                    # --------------------------------------------------
-
-                    with st.expander("Lihat Rincian Data Masukan"):
-
-                        display_df = input_df.T.reset_index()
-
-                        display_df.columns = [
-                            "Fitur",
-                            "Nilai Masukan"
-                        ]
-
-                        st.dataframe(
-                            display_df,
-                            hide_index=True,
-                            width="stretch"
-                        )
-
-                except Exception as error:
-
+            if next_clicked:
+                missing_step_fields = [key for key, value in step_values.items() if value is None]
+                if missing_step_fields:
                     st.error(
-                        f"Prediksi gagal dilakukan: {error}"
+                        f"Masih ada {len(missing_step_fields)} informasi yang belum diisi pada bagian ini. "
+                        "Lengkapi sebelum melanjutkan."
                     )
+                else:
+                    merged_values = dict(st.session_state["manual_values"])
+                    merged_values.update(step_values)
+                    if manual_step == 4:
+                        academic_errors = validate_input_values({
+                            **{key: 0 for key in FEATURE_COLUMNS if key not in merged_values},
+                            **merged_values
+                        })
+                        # Hanya validasi relasi akademik untuk langkah akademik; fitur lain belum diisi.
+                        if len(academic_errors) > 0:
+                            non_academic_missing = [msg for msg in academic_errors if not msg.startswith("Informasi belum diisi:")]
+                            if non_academic_missing:
+                                st.error(" ".join(non_academic_missing))
+                                st.stop()
+                    st.session_state["manual_values"].update(step_values)
+                    st.session_state["manual_step"] = manual_step + 1
+                    st.rerun()
+
+        else:
+            st.progress(1.0, text="Pemeriksaan akhir sebelum prediksi")
+            st.markdown("### Tinjau data sebelum prediksi")
+            manual_values = st.session_state.get("manual_values", {})
+            missing_all = [column for column in FEATURE_COLUMNS if manual_values.get(column) is None]
+
+            if missing_all:
+                st.error(
+                    f"Masih ada {len(missing_all)} fitur yang belum lengkap. "
+                    "Kembali ke langkah yang sesuai untuk melengkapinya."
+                )
+            else:
+                review_df = pd.DataFrame({
+                    "Fitur": FEATURE_COLUMNS,
+                    "Nilai": [manual_values[column] for column in FEATURE_COLUMNS]
+                })
+                st.dataframe(review_df, hide_index=True, width="stretch", height=420)
+                review_back, review_predict = st.columns([1, 2])
+                with review_back:
+                    if st.button("← Kembali ke indikator ekonomi", width="stretch"):
+                        st.session_state["manual_step"] = 6
+                        st.rerun()
+                with review_predict:
+                    if st.button("Konfirmasi & jalankan prediksi", type="primary", width="stretch"):
+                        try:
+                            st.session_state["assessment_result"] = {
+                                "mode": "Input data sendiri",
+                                "source": "Input manual",
+                                **make_prediction(manual_values)
+                            }
+                            st.session_state["manual_step"] = 0
+                        except Exception as error:
+                            st.error(f"Data belum dapat diprediksi: {error}")
+
+        result = st.session_state.get("assessment_result")
+        if result and result.get("mode") == "Input data sendiri":
+            render_prediction_result(result, result.get("source", "Input manual"))
 
 
-# ==========================================================
 # 9. HALAMAN EVALUASI MODEL
 # ==========================================================
 
@@ -1885,12 +1800,17 @@ elif page == "Model Insights":
             z=matrix,
             x=TARGET_CLASSES,
             y=TARGET_CLASSES,
-            text=matrix,
-            texttemplate="%{text}",
+            zmin=0,
+            zmax=int(matrix.max()),
             colorscale=[
-                [0, "#F4F6F5"],
-                [1, "#368477"]
+                [0, "#F1F5F4"],
+                [0.45, "#A9C9C2"],
+                [1, "#28695F"]
             ],
+            colorbar={
+                "title": {"text": "Jumlah", "font": {"color": "#142C3C"}},
+                "tickfont": {"color": "#334155"}
+            },
             hovertemplate=(
                 "Aktual: %{y}<br>"
                 "Prediksi: %{x}<br>"
@@ -1900,16 +1820,35 @@ elif page == "Model Insights":
         )
     )
 
+    # Anotasi dibuat terpisah agar warna angka selalu kontras terhadap sel.
+    contrast_threshold = matrix.max() * 0.45
+    for row_index, actual_class in enumerate(TARGET_CLASSES):
+        for column_index, predicted_class in enumerate(TARGET_CLASSES):
+            value = int(matrix[row_index, column_index])
+            label_color = "#FFFFFF" if value >= contrast_threshold else "#142C3C"
+            fig.add_annotation(
+                x=predicted_class,
+                y=actual_class,
+                text=f"<b>{value}</b>",
+                showarrow=False,
+                font={
+                    "family": "DM Sans, Arial, sans-serif",
+                    "size": 15,
+                    "color": label_color
+                }
+            )
+
     fig.update_layout(
         xaxis_title="Hasil Prediksi",
-        yaxis_title="Status Aktual",
-        paper_bgcolor="white",
-        plot_bgcolor="white"
+        yaxis_title="Status Aktual"
     )
+    style_plotly_figure(fig, height=420)
 
     st.plotly_chart(
         fig,
-        width="stretch"
+        width="stretch",
+        theme=None,
+        config={"displayModeBar": False, "responsive": True}
     )
 
     st.divider()
